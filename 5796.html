@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5796牧董 榮退日期倒數</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC 與 Oswald (適合翻頁時鐘的窄體粗數字) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Oswald:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* 全域字體與深色質感背景 */
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #0d0d0f;
+      background-image: radial-gradient(circle at 50% 30%, #1c1d22 0%, #0d0d0f 75%);
+      color: #f3f4f6;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* 翻頁時鐘專屬容器與尺寸變數 (響應式) */
+    :root {
+      --card-w: 112px;
+      --card-h: 136px;
+      --card-font: 5.5rem;
+      --card-radius: 14px;
+      --card-bg: #1e1e22;
+      --card-bg-bottom: #25252a;
+      --card-text: #f5f5f5;
+      --flip-duration: 0.6s;
+    }
+
+    @media (max-width: 768px) {
+      :root {
+        --card-w: 76px;
+        --card-h: 96px;
+        --card-font: 3.7rem;
+        --card-radius: 10px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      :root {
+        --card-w: 62px;
+        --card-h: 82px;
+        --card-font: 3.1rem;
+        --card-radius: 8px;
+      }
+    }
+
+    /* 翻頁卡片本體 */
+    .flip-card {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--card-radius);
+      font-family: 'Oswald', 'Inter', sans-serif;
+      font-size: var(--card-font);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--card-text);
+      perspective: 900px;
+      user-select: none;
+      /* 立體多層陰影與底部卡片疊層感 */
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.55),
+        0 4px 10px rgba(0, 0, 0, 0.4),
+        0 3px 0 #141417,
+        0 6px 0 #0a0a0c;
+    }
+
+    /* 寬版天數卡片 (支援 3 位數或以上) */
+    .flip-card.is-wide {
+      width: calc(var(--card-w) * 1.48);
+    }
+
+    /* 上半部與下半部共同樣式 */
+    .flip-card .top,
+    .flip-card .bottom,
+    .flip-card .top-flip,
+    .flip-card .bottom-flip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 50%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      background-color: var(--card-bg);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    /* 上半部：文字對齊卡片正中央的底部 */
+    .flip-card .top,
+    .flip-card .top-flip {
+      top: 0;
+      align-items: flex-end;
+      border-top-left-radius: var(--card-radius);
+      border-top-right-radius: var(--card-radius);
+      background: linear-gradient(180deg, #27272c 0%, #1c1c20 100%);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.75);
+    }
+
+    .flip-card .top span,
+    .flip-card .top-flip span {
+      transform: translateY(50%);
+      display: block;
+    }
+
+    /* 下半部：文字對齊卡片正中央的頂部 */
+    .flip-card .bottom,
+    .flip-card .bottom-flip {
+      bottom: 0;
+      align-items: flex-start;
+      border-bottom-left-radius: var(--card-radius);
+      border-bottom-right-radius: var(--card-radius);
+      background: linear-gradient(180deg, #242429 0%, #19191d 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .flip-card .bottom span,
+    .flip-card .bottom-flip span {
+      transform: translateY(-50%);
+      display: block;
+    }
+
+    /* 中間水平分割線與兩側微小的金屬軸孔 */
+    .flip-card::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(0, 0, 0, 0.65);
+      transform: translateY(-50%);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .flip-hinge {
+      position: absolute;
+      top: 50%;
+      width: 5px;
+      height: 12px;
+      background: #0d0d10;
+      transform: translateY(-50%);
+      z-index: 11;
+      border-radius: 2px;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    }
+    .flip-hinge.left { left: 2px; }
+    .flip-hinge.right { right: 2px; }
+
+    /* 動畫翻頁層 */
+    .flip-card .top-flip {
+      z-index: 5;
+      transform-origin: bottom center;
+      animation: flip-top calc(var(--flip-duration) / 2) ease-in forwards;
+    }
+
+    .flip-card .bottom-flip {
+      z-index: 4;
+      transform-origin: top center;
+      transform: rotateX(90deg);
+      animation: flip-bottom calc(var(--flip-duration) / 2) ease-out calc(var(--flip-duration) / 2) forwards;
+    }
+
+    /* 翻頁陰影遮罩 */
+    .flip-card .top-flip::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.45) 100%);
+      opacity: 0;
+      animation: shadow-in calc(var(--flip-duration) / 2) ease-in forwards;
+    }
+
+    @keyframes flip-top {
+      0% { transform: rotateX(0deg); }
+      100% { transform: rotateX(-90deg); }
+    }
+
+    @keyframes flip-bottom {
+      0% { transform: rotateX(90deg); }
+      100% { transform: rotateX(0deg); }
+    }
+
+    @keyframes shadow-in {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    /* 煙火/彩帶 Canvas 置頂不阻擋點擊 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* 溫和的進場動畫 */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.7s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <!-- 煙火與彩帶特效畫布 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 頂部工具列：保持清爽不搶主視覺 -->
+  <header class="w-full px-4 sm:px-8 py-4 flex items-center justify-between z-20">
+    <div class="flex items-center gap-2 text-xs sm:text-sm text-zinc-400">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="status-dot"></span>
+      <span id="status-label">倒數計時中</span>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- 測試慶祝煙火按鈕 -->
+      <button
+        id="btn-celebrate"
+        type="button"
+        title="施放慶祝煙火與彩帶"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-800/80 hover:bg-zinc-700/90 text-amber-300 border border-zinc-700/70 transition-all active:scale-95 shadow-sm"
+      >
+        <span>🎉</span>
+        <span class="hidden sm:inline">煙火測試</span>
+      </button>
+
+      <!-- 複製連結按鈕 -->
+      <button
+        id="btn-copy"
+        type="button"
+        title="複製網頁連結"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-800/80 hover:bg-zinc-700/90 text-zinc-200 border border-zinc-700/70 transition-all active:scale-95 shadow-sm"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span class="hidden sm:inline">複製連結</span>
+      </button>
+
+      <!-- 全螢幕切換按鈕 -->
+      <button
+        id="btn-fullscreen"
+        type="button"
+        title="切換全螢幕"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-800/80 hover:bg-zinc-700/90 text-zinc-200 border border-zinc-700/70 transition-all active:scale-95 shadow-sm"
+      >
+        <svg id="icon-fs-enter" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <svg id="icon-fs-exit" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 9L4 4m0 0h4m-4 0v4m11-4l5-5m0 0h-4m4 0v4M9 15l-5 5m0 0h4m-4 0v-4m11 4l5 5m0 0h-4m4 0v-4" />
+        </svg>
+        <span class="hidden sm:inline" id="fs-text">全螢幕</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主要視覺區塊 -->
+  <main class="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12 z-10 animate-fade-up">
+    <!-- 標題與祝福語 -->
+    <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/20 text-amber-300 text-xs sm:text-sm font-medium mb-4 tracking-wide">
+        <span>✨ 榮耀畢業典禮倒數</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white drop-shadow-sm mb-4">
+        5796牧董 榮退日期倒數
+      </h1>
+      <p class="text-base sm:text-lg md:text-xl text-zinc-300 font-medium leading-relaxed">
+        恭喜老同學正式從「<span class="text-zinc-100 font-bold">社畜界</span>」畢業，榮升為「<span class="text-amber-300 font-bold">退休界新鮮人</span>」！ 🎉
+      </p>
+    </div>
+
+    <!-- 翻頁時鐘群組 -->
+    <section id="countdown-grid" aria-label="倒數計時器"
+      class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 md:gap-7 max-w-5xl mx-auto">
+      <!-- 天 (Days) -->
+      <div class="flex flex-col items-center gap-3">
+        <div class="flip-card" id="card-days" data-unit="days">
+          <div class="top"><span>00</span></div>
+          <div class="bottom"><span>00</span></div>
+          <div class="flip-hinge left"></div>
+          <div class="flip-hinge right"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-xs sm:text-sm font-bold tracking-widest text-zinc-300 uppercase">天</span>
+          <span class="text-[10px] sm:text-xs text-zinc-500 tracking-wider uppercase">Days</span>
+        </div>
+      </div>
+
+      <!-- 時 (Hours) -->
+      <div class="flex flex-col items-center gap-3">
+        <div class="flip-card" id="card-hours" data-unit="hours">
+          <div class="top"><span>00</span></div>
+          <div class="bottom"><span>00</span></div>
+          <div class="flip-hinge left"></div>
+          <div class="flip-hinge right"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-xs sm:text-sm font-bold tracking-widest text-zinc-300 uppercase">時</span>
+          <span class="text-[10px] sm:text-xs text-zinc-500 tracking-wider uppercase">Hours</span>
+        </div>
+      </div>
+
+      <!-- 分 (Minutes) -->
+      <div class="flex flex-col items-center gap-3">
+        <div class="flip-card" id="card-minutes" data-unit="minutes">
+          <div class="top"><span>00</span></div>
+          <div class="bottom"><span>00</span></div>
+          <div class="flip-hinge left"></div>
+          <div class="flip-hinge right"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-xs sm:text-sm font-bold tracking-widest text-zinc-300 uppercase">分</span>
+          <span class="text-[10px] sm:text-xs text-zinc-500 tracking-wider uppercase">Minutes</span>
+        </div>
+      </div>
+
+      <!-- 秒 (Seconds) -->
+      <div class="flex flex-col items-center gap-3">
+        <div class="flip-card" id="card-seconds" data-unit="seconds">
+          <div class="top"><span>00</span></div>
+          <div class="bottom"><span>00</span></div>
+          <div class="flip-hinge left"></div>
+          <div class="flip-hinge right"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-xs sm:text-sm font-bold tracking-widest text-zinc-300 uppercase">秒</span>
+          <span class="text-[10px] sm:text-xs text-zinc-500 tracking-wider uppercase">Seconds</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 倒數結束後的慶祝訊息卡片 (預設隱藏) -->
+    <div id="celebration-banner"
+      class="hidden mt-8 sm:mt-10 max-w-xl w-full text-center px-6 py-5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-rose-500/20 to-amber-500/20 border border-amber-400/40 backdrop-blur-sm shadow-2xl">
+      <div class="text-3xl mb-2">🎊 🥂 🎉</div>
+      <h2 class="text-2xl sm:text-3xl font-black text-amber-300 tracking-wide mb-1">
+        恭喜榮退！展開全新人生！
+      </h2>
+      <p class="text-sm sm:text-base text-zinc-200">
+        從此刻起，每天都是美好的星期天，祝牧董退休生活自在精彩、身體健康！
+      </p>
+    </div>
+
+    <!-- 目標時間標示 -->
+    <div class="mt-10 sm:mt-14 inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-zinc-300 text-sm sm:text-base shadow-inner">
+      <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+      <span>目標日期時間：</span>
+      <strong class="text-white font-semibold tracking-wide">2026 年 12 月 31 日 13:00</strong>
+      <span class="text-xs text-zinc-500 hidden sm:inline">(台灣時間 UTC+8)</span>
+    </div>
+  </main>
+
+  <!-- 底部資訊 -->
+  <footer class="w-full py-4 text-center text-xs text-zinc-600 z-10">
+    5796牧董 榮退紀念倒數計時器
+  </footer>
+
+  <!-- 複製成功提示 Toast (取代 alert) -->
+  <div id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl bg-zinc-800 text-white text-sm font-medium border border-zinc-700 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-msg">已複製連結至剪貼簿</span>
+  </div>
+
+  <script>
+    /**
+     * 目標時間設定：2026-12-31 13:00:00 台灣時間 (UTC+8)
+     */
+    const TARGET_TIMESTAMP = new Date('2026-12-31T13:00:00+08:00').getTime();
+
+    const cards = {
+      days: document.getElementById('card-days'),
+      hours: document.getElementById('card-hours'),
+      minutes: document.getElementById('card-minutes'),
+      seconds: document.getElementById('card-seconds'),
+    };
+
+    const previousValues = {
+      days: null,
+      hours: null,
+      minutes: null,
+      seconds: null,
+    };
+
+    let countdownTimer = null;
+    let isCelebrated = false;
+
+    /**
+     * 補零格式化函式
+     * @param {number} num
+     * @returns {string}
+     */
+    function padZero(num) {
+      return String(Math.max(0, num)).padStart(2, '0');
+    }
+
+    /**
+     * 更新單一翻頁卡片並觸發 3D 翻頁動畫
+     * @param {HTMLElement} cardEl 卡片 DOM 元素
+     * @param {string} newValue 新數值字串
+     * @param {string} unit 單位鍵名
+     */
+    function updateFlipCard(cardEl, newValue, unit) {
+      const oldValue = previousValues[unit];
+
+      // 依據位數調整天數卡片寬度
+      if (unit === 'days') {
+        if (newValue.length >= 3) {
+          cardEl.classList.add('is-wide');
+        } else {
+          cardEl.classList.remove('is-wide');
+        }
+      }
+
+      // 第一次初始化直接寫入，不播動畫
+      if (oldValue === null) {
+        cardEl.querySelector('.top span').textContent = newValue;
+        cardEl.querySelector('.bottom span').textContent = newValue;
+        previousValues[unit] = newValue;
+        return;
+      }
+
+      // 數值相同不重覆觸發
+      if (oldValue === newValue) return;
+
+      previousValues[unit] = newValue;
+
+      const topStatic = cardEl.querySelector('.top span');
+      const bottomStatic = cardEl.querySelector('.bottom span');
+
+      // 清除殘留的舊動畫元素
+      cardEl.querySelectorAll('.top-flip, .bottom-flip').forEach((el) => el.remove());
+
+      // 建立上半部翻轉層 (顯示舊數字，往下翻)
+      const topFlip = document.createElement('div');
+      topFlip.className = 'top-flip';
+      topFlip.innerHTML = `<span>${oldValue}</span>`;
+
+      // 建立下半部翻轉層 (顯示新數字，從 90 度翻下蓋住)
+      const bottomFlip = document.createElement('div');
+      bottomFlip.className = 'bottom-flip';
+      bottomFlip.innerHTML = `<span>${newValue}</span>`;
+
+      // 底層靜態上半部先換成新數字，等待被翻轉層揭露
+      topStatic.textContent = newValue;
+      // 底層靜態下半部維持舊數字，直到翻轉完成
+      bottomStatic.textContent = oldValue;
+
+      cardEl.appendChild(topFlip);
+      cardEl.appendChild(bottomFlip);
+
+      // 動畫結束後清理 DOM 並同步靜態層
+      bottomFlip.addEventListener('animationend', () => {
+        bottomStatic.textContent = newValue;
+        topFlip.remove();
+        bottomFlip.remove();
+      }, { once: true });
+    }
+
+    /**
+     * 計算剩餘時間並更新畫面
+     */
+    function tick() {
+      const now = Date.now();
+      const diff = TARGET_TIMESTAMP - now;
+
+      if (diff <= 0) {
+        // 倒數結束，停止計時並顯示慶祝狀態
+        updateFlipCard(cards.days, '00', 'days');
+        updateFlipCard(cards.hours, '00', 'hours');
+        updateFlipCard(cards.minutes, '00', 'minutes');
+        updateFlipCard(cards.seconds, '00', 'seconds');
+
+        if (countdownTimer) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+
+        if (!isCelebrated) {
+          isCelebrated = true;
+          showCelebrationState();
+        }
+        return;
+      }
+
+      const totalSeconds = Math.floor(diff / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      updateFlipCard(cards.days, padZero(days), 'days');
+      updateFlipCard(cards.hours, padZero(hours), 'hours');
+      updateFlipCard(cards.minutes, padZero(minutes), 'minutes');
+      updateFlipCard(cards.seconds, padZero(seconds), 'seconds');
+    }
+
+    /**
+     * 顯示倒數結束的慶祝畫面與持續煙火彩帶
+     */
+    function showCelebrationState() {
+      const banner = document.getElementById('celebration-banner');
+      const statusDot = document.getElementById('status-dot');
+      const statusLabel = document.getElementById('status-label');
+
+      banner.classList.remove('hidden');
+      banner.classList.add('animate-fade-up');
+
+      statusDot.classList.remove('bg-emerald-400');
+      statusDot.classList.add('bg-amber-400');
+      statusLabel.textContent = '已達成！榮退快樂！';
+
+      launchCelebrationBurst(180);
+      // 持續每 4 秒放一次小煙火
+      setInterval(() => {
+        launchCelebrationBurst(90);
+      }, 4000);
+    }
+
+    /**
+     * 顯示 Toast 提示訊息
+     * @param {string} message
+     */
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      toastMsg.textContent = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2400);
+    }
+
+    /**
+     * 複製連結 (使用相容性最高的 document.execCommand 方案)
+     */
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      const url = window.location.href;
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = url;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.focus();
+        tempInput.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        if (ok) {
+          showToast('已複製網頁連結！');
+        } else {
+          showToast('請手動複製網址列連結');
+        }
+      } catch (err) {
+        showToast('請手動複製網址列連結');
+      }
+    });
+
+    /**
+     * 全螢幕切換功能
+     */
+    const fsBtn = document.getElementById('btn-fullscreen');
+    const fsText = document.getElementById('fs-text');
+    const iconEnter = document.getElementById('icon-fs-enter');
+    const iconExit = document.getElementById('icon-fs-exit');
+
+    function updateFullscreenUI() {
+      const isFull = !!document.fullscreenElement;
+      fsText.textContent = isFull ? '離開全螢幕' : '全螢幕';
+      iconEnter.classList.toggle('hidden', isFull);
+      iconExit.classList.toggle('hidden', !isFull);
+    }
+
+    fsBtn.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (err) {
+        showToast('您的瀏覽器目前不支援全螢幕切換');
+      }
+    });
+
+    document.addEventListener('fullscreenchange', updateFullscreenUI);
+
+    /**
+     * 彩帶與煙火粒子引擎 (原生 Canvas 2D)
+     */
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animationFrameId = null;
+
+    const COLORS = ['#fbbf24', '#f59e0b', '#f43f5e', '#38bdf8', '#34d399', '#a78bfa', '#ffffff'];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function launchCelebrationBurst(count = 120) {
+      const originX = canvas.width * (0.2 + Math.random() * 0.6);
+      const originY = canvas.height * (0.25 + Math.random() * 0.25);
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 10;
+        particles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: 5 + Math.random() * 6,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 12,
+          gravity: 0.18 + Math.random() * 0.08,
+          drag: 0.985,
+          opacity: 1,
+          shape: Math.random() > 0.4 ? 'rect' : 'circle',
+        });
+      }
+
+      if (!animationFrameId) {
+        animateParticles();
+      }
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      particles.forEach((p) => {
+        p.vx *= p.drag;
+        p.vy *= p.drag;
+        p.vy += p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.rotationSpeed;
+        p.opacity -= 0.008;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === 'rect') {
+          ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      particles = particles.filter((p) => p.opacity > 0 && p.y < canvas.height + 50);
+
+      if (particles.length > 0) {
+        animationFrameId = requestAnimationFrame(animateParticles);
+      } else {
+        animationFrameId = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // 煙火測試按鈕
+    document.getElementById('btn-celebrate').addEventListener('click', () => {
+      launchCelebrationBurst(140);
+      showToast('🎉 預祝牧董榮退快樂！');
+    });
+
+    // 初始化
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    });
+  </script>
+</body>
+</html>
